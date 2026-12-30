@@ -70,7 +70,7 @@ class ReleaseUpdater(private val context: Context) {
             require(ApkIntegrity.matchesSha256(temporary, expectedHash)) {
                 "O SHA-256 do APK não corresponde ao checksum publicado."
             }
-            verifyPackageAndSignature(temporary)
+            verifyPackageAndSignature(temporary, release.tag.removePrefix("v"))
             check(temporary.renameTo(destination)) { "Não foi possível finalizar o download do APK." }
             return destination
         } catch (error: Exception) {
@@ -105,7 +105,7 @@ class ReleaseUpdater(private val context: Context) {
         return true
     }
 
-    private fun verifyPackageAndSignature(apk: File) {
+    private fun verifyPackageAndSignature(apk: File, expectedVersionName: String) {
         val flags = if (Build.VERSION.SDK_INT >= 28) {
             PackageManager.GET_SIGNING_CERTIFICATES
         } else {
