@@ -33,6 +33,14 @@ import java.io.File
   val file=files.save((uri.lastPathSegment?.substringAfterLast('/')?:"importado").substringAfterLast(':').let{if(it.endsWith(".nbx"))it else "$it.nbx"},text)
   current=file;value=TextFieldValue(text);entries=files.list();page="editor";status="Importado: "+file.name
  }.onFailure{status=it.message?:"Falha na importação"}}
+ val projectImporter=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->if(uri!=null)runCatching{
+  context.contentResolver.openInputStream(uri)?.use{files.importProject(it)}?:error("Falha ao abrir projeto ZIP.")
+  entries=files.list();status="Projeto importado."
+ }.onFailure{status=it.message?:"Falha na importação do projeto"}}
+ val projectExporter=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){uri->if(uri!=null)runCatching{
+  context.contentResolver.openOutputStream(uri)?.use{files.exportProject(it)}?:error("Falha ao criar projeto ZIP.")
+  status="Projeto exportado."
+ }.onFailure{status=it.message?:"Falha na exportação do projeto"}}
  val exporter=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")){uri->if(uri!=null)runCatching{
   context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use{it.write(value.text)}?:error("Falha ao exportar.");status="Arquivo exportado."
  }.onFailure{status=it.message?:"Falha na exportação"}}
@@ -55,7 +63,9 @@ import java.io.File
     if(suggestions.isNotEmpty()){Text("SUGESTÕES",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary);Row{suggestions.take(4).forEach{word->TextButton(onClick={val before=value.text.take(value.selection.start).dropLast(prefix.length);val after=value.text.drop(value.selection.start);val insertion=NebulaLanguage.snippet(word)?:word;val text=before+insertion+after;value=TextFieldValue(text,androidx.compose.ui.text.TextRange(before.length+insertion.length))}){Text(word)}}}}
     Text(status,style=MaterialTheme.typography.labelSmall)
    }
-   "files"->{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("ARQUIVOS .NBX");TextButton(onClick={create=true}){Text("Novo")}}
+   "files"->{Column { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("ARQUIVOS .NBX");TextButton(onClick={create=true}){Text("Novo")}}
+    Row { TextButton(onClick={projectImporter.launch(arrayOf("application/zip","application/octet-stream"))}){Text("Importar projeto ZIP")}; TextButton(onClick={projectExporter.launch("aurora-projeto.zip")}){Text("Exportar projeto ZIP")} }
+   }
     LazyColumn{items(entries){f->ListItem(headlineContent={Text(f.name)},supportingContent={Text(f.relativeTo(files.rootDirectory()).path)},trailingContent={TextButton(onClick={value=TextFieldValue(files.read(f));current=f;page="editor";status="Aberto: "+f.name}){Text("Abrir")}})}}
     if(entries.isEmpty())Text("Nenhum arquivo criado.")
    }
