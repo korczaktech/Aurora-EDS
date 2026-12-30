@@ -39,6 +39,19 @@ jobs:
         run: gradle :app:testDebugUnitTest
       - name: Montar APK debug
         run: gradle :app:assembleDebug
+      - name: Gerar chave temporária para validar release assinado
+        run: keytool -genkeypair -v -keystore "$RUNNER_TEMP/aurora-ci.jks" -storepass ci-password -keypass ci-password -alias aurora-ci -dname "CN=Aurora CI" -keyalg RSA -keysize 2048 -validity 3650
+      - name: Montar release e validar assinatura
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/aurora-ci.jks
+          ANDROID_KEYSTORE_PASSWORD: ci-password
+          ANDROID_KEY_ALIAS: aurora-ci
+          ANDROID_KEY_PASSWORD: ci-password
+        run: |
+          gradle :app:assembleRelease -PVERSION_CODE=2 -PVERSION_NAME=0.2.1
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose app/build/outputs/apk/release/app-release.apk
       - name: Testar compilador e execução em Android x86_64
         uses: reactivecircus/android-emulator-runner@v2
         with:
