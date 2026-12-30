@@ -32,6 +32,8 @@ object NativeNebula {
             ensureLoaded()
             val exitCode = invokeNative(args.toTypedArray(), output.absolutePath)
             NebulaExecutionResult(exitCode, output.readText(Charsets.UTF_8))
+        } catch (error: LinkageError) {
+            NebulaExecutionResult(-1, "Falha ao vincular o compilador nativo: " + (error.message ?: "erro JNI desconhecido."))
         } catch (error: Exception) {
             NebulaExecutionResult(-1, error.message ?: "Falha ao executar o compilador.")
         } finally {

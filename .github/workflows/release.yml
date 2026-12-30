@@ -2,8 +2,7 @@ name: Android Release
 
 on:
   push:
-    tags:
-      - "v*.*.*"
+    branches: [main]
 
 permissions:
   contents: write
@@ -23,15 +22,6 @@ jobs:
           ref: main
           path: nebula
 
-      - name: Validar tag SemVer
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          if ! [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Tag inválida. Use vMAJOR.MINOR.PATCH." >&2
-            exit 1
-          fi
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -49,10 +39,28 @@ jobs:
       - name: Instalar NDK
         run: sdkmanager --install "ndk;27.2.12479018"
 
+      - name: Restaurar bibliotecas Nebula em cache
+        id: nebula-cache
+        uses: actions/cache@v4
+        with:
+          path: app/src/main/jniLibs
+          key: nebula-android-${{ hashFiles('nebula/**', 'scripts/build-nebula-android.sh', 'app/src/main/cpp/**') }}
+
       - name: Gerar bibliotecas Nebula para Android
+        if: steps.nebula-cache.outputs.cache-hit != 'true'
         env:
           NEBULA_DIR: ${{ github.workspace }}/nebula
         run: bash scripts/build-nebula-android.sh
+
+      - name: Definir versão automática
+        id: version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          VERSION="0.0.${RUN_NUMBER}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Publicando Aurora EDS ${VERSION}"
 
       - name: Preparar chave de assinatura
         env:
@@ -68,16 +76,16 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aurora-release.jks"
           test -s "$RUNNER_TEMP/aurora-release.jks"
 
-      - name: Compilar APK release assinado
+      - name: Testar e compilar APK release assinado
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/aurora-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          VERSION_NAME: ${{ github.ref_name }}
+          VERSION_NAME: ${{ steps.version.outputs.version }}
           VERSION_CODE: ${{ github.run_number }}
         run: |
-          VERSION_NAME="${VERSION_NAME#v}"
+          gradle :app:testDebugUnitTest
           gradle :app:assembleRelease -PVERSION_NAME="$VERSION_NAME" -PVERSION_CODE="$VERSION_CODE"
           mkdir -p release
           cp app/build/outputs/apk/release/app-release.apk release/aurora-eds.apk
@@ -87,10 +95,12 @@ jobs:
           cd release
           sha256sum aurora-eds.apk > aurora-eds.apk.sha256
 
-      - name: Publicar GitHub Release
+      - name: Publicar GitHub Release automaticamente
         uses: softprops/action-gh-release@v2
         with:
-          name: Aurora EDS ${{ github.ref_name }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Aurora EDS ${{ steps.version.outputs.tag }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |

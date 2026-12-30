@@ -60,7 +60,7 @@ fun AuroraApp() {
     fun execute(command: String) {
         if (running) return
         val target = runCatching {
-            files.save(current?.name ?: "principal.nbx", value.text)
+            current?.let { files.save(it, value.text) } ?: files.save("principal.nbx", value.text)
         }.getOrElse {
             status = it.message ?: "Não foi possível salvar o arquivo."
             return

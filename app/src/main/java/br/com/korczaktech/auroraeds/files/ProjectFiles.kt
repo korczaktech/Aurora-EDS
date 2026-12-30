@@ -13,11 +13,26 @@ class ProjectFiles(context: Context) {
 
     fun list(): List<File> = root.walkTopDown().filter { it.isFile && it.extension == "nbx" }.toList()
     fun read(file: File): String = file.readText()
+
     fun save(name: String, content: String): File {
-        val safeName = name.substringAfterLast('/').substringAfterLast('\\').let { if (it.endsWith(".nbx")) it else "$it.nbx" }
+        val safeName = name.substringAfterLast('/').substringAfterLast('\\')
+            .let { if (it.endsWith(".nbx")) it else "$it.nbx" }
         require(safeName.matches(Regex("[\\p{L}\\p{N}_ .-]+\\.nbx")))
-        return File(root, safeName).apply { writeText(content) }
+        return save(File(root, safeName), content)
     }
+
+    fun save(file: File, content: String): File {
+        val base = root.canonicalFile.toPath()
+        val destination = file.canonicalFile
+        require(destination.toPath().startsWith(base)) { "O arquivo está fora da pasta do projeto." }
+        require(destination.extension == "nbx" &&
+            destination.name.matches(Regex("[\\p{L}\\p{N}_ .-]+\\.nbx"))) {
+            "Nome de arquivo Nebula inválido."
+        }
+        destination.parentFile?.mkdirs()
+        return destination.apply { writeText(content) }
+    }
+
     fun create(name: String): File = save(name, "")
     fun rootDirectory(): File = root
 
