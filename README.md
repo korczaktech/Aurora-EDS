@@ -38,16 +38,11 @@ Crie uma chave Android de release fora do repositório e guarde uma cópia segur
 
 A chave deve ser permanente: todas as versões futuras precisam usar a mesma identidade de assinatura (ou uma linhagem de rotação Android compatível). Nunca faça commit do keystore ou das senhas. Sem esses quatro secrets, a publicação falha intencionalmente e não gera APK release sem assinatura.
 
-### Publicar uma versão
+### Publicação automática por push
 
-Depois de configurar os secrets e validar a branch principal:
+Cada push concluído na branch `main` inicia a publicação. O workflow encontra a última tag `v0.0.X`, incrementa o patch e publica automaticamente a próxima versão: `v0.0.1`, `v0.0.2`, `v0.0.3` e assim por diante. A primeira publicação começa em `0.0.1`; builds de desenvolvimento usam `0.0.0`.
 
-```bash
-git tag v0.3.0
-git push origin v0.3.0
-```
-
-O workflow publica o APK e o checksum na Release correspondente. O número de versão do app vem da tag e o versionCode cresce pelo número da execução do workflow.
+O APK release recebe um `versionCode` crescente, é assinado com a chave permanente e publicado junto com o checksum SHA-256. Se a compilação, os testes ou a assinatura falharem, nenhuma Release é criada e a próxima tentativa continua a partir da última versão efetivamente publicada.
 
 ### Atualização assistida
 

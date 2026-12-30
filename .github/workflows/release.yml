@@ -71,7 +71,7 @@ jobs:
           VERSION="0.0.${NEXT_PATCH}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "version_code=${NEXT_PATCH}" >> "$GITHUB_OUTPUT"
+          echo "version_code=$((NEXT_PATCH + 1))" >> "$GITHUB_OUTPUT"
           echo "Publicando Aurora EDS ${VERSION}"
 
       - name: Preparar chave de assinatura
