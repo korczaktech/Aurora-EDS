@@ -49,7 +49,7 @@ jobs:
             else
               CC="$TOOLCHAIN/x86_64-linux-android26-clang"
             fi
-            "$CC" -std=c11 -O1 -fPIC -Dmain=nebula_main -c "$RUNNER_TEMP/nebula-compiler.c" -o "$RUNNER_TEMP/nebula-$ABI.o"
+            "$CC" -std=c11 -O1 -fbracket-depth=4096 -fPIC -Dmain=nebula_main -c "$RUNNER_TEMP/nebula-compiler.c" -o "$RUNNER_TEMP/nebula-$ABI.o"
             "$CC" -std=c11 -O1 -fPIC -I"$SYSROOT/usr/include" -c app/src/main/cpp/nebula_jni.c -o "$RUNNER_TEMP/nebula-jni-$ABI.o"
             "$CC" -shared "$RUNNER_TEMP/nebula-$ABI.o" "$RUNNER_TEMP/nebula-jni-$ABI.o" -lm -llog -o "app/src/main/jniLibs/$ABI/libnebula.so"
             test -s "app/src/main/jniLibs/$ABI/libnebula.so"
