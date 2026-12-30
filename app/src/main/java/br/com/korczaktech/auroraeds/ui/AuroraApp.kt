@@ -129,7 +129,8 @@ fun AuroraApp() {
     }
 
     LaunchedEffect(Unit) { checkForUpdates() }
-\n    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
             val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                 ?: error("Falha ao ler.")
