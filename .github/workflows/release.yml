@@ -56,7 +56,6 @@ jobs:
 
       - name: Definir versão automática
         id: version
-        env:
         run: |
           LATEST_TAG="$(git tag --list 'v0.0.*' --sort=-version:refname | head -n 1)"
           if [[ -z "$LATEST_TAG" ]]; then
