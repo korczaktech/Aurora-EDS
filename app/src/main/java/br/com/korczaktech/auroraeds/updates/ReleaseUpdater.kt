@@ -117,7 +117,7 @@ class ReleaseUpdater(private val context: Context) {
         require(candidate.packageName == context.packageName) {
             "O APK pertence a outro aplicativo."
         }
-        val installed = context.packageManager.getPackageInfo(context.packageName, flags)
+        require(candidate.versionName == expectedVersionName) {\n            "A versão interna do APK não corresponde à tag da Release."\n        }\n        val installed = context.packageManager.getPackageInfo(context.packageName, flags)
         val candidateSigners = signerDigests(candidate)
         val installedSigners = signerDigests(installed)
         require(candidateSigners.isNotEmpty() && installedSigners.isNotEmpty() &&
