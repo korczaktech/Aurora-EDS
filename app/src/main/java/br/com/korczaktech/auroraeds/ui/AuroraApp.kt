@@ -195,6 +195,9 @@ fun AuroraApp() {
                     IconButton(onClick = { page = "files"; entries = files.list() }) {
                         Icon(Icons.Default.FolderOpen, "Arquivos")
                     }
+                    IconButton(onClick = { page = "updates" }) {
+                        Icon(Icons.Default.SystemUpdate, "Atualizações")
+                    }
                 }
             )
         },

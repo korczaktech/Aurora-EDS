@@ -63,7 +63,7 @@ class ReleaseUpdater(private val context: Context) {
         try {
             download(release.apkUrl, temporary)
             val checksumText = downloadText(release.checksumUrl)
-            val expectedHash = checksumText.trim().substringBefore(Regex("\\s").toRegex())
+            val expectedHash = checksumText.trim().split(Regex("\\s+")).firstOrNull().orEmpty()
             require(expectedHash.matches(Regex("[a-fA-F0-9]{64}"))) {
                 "O arquivo de checksum da release é inválido."
             }
