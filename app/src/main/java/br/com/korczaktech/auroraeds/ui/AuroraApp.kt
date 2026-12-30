@@ -186,7 +186,7 @@ fun AuroraApp() {
                 actions = {
                     IconButton(onClick = { create = true }) { Icon(Icons.Default.Add, "Novo") }
                     IconButton(onClick = {
-                        val file = files.save(current?.name ?: "principal.nbx", value.text)
+                        val file = current?.let { files.save(it, value.text) } ?: files.save("principal.nbx", value.text)
                         current = file
                         entries = files.list()
                         status = "Salvo: " + file.name
