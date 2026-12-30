@@ -81,20 +81,45 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Secret ANDROID_KEYSTORE_BASE64 ausente"; exit 1; }
-          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Secret ANDROID_KEYSTORE_PASSWORD ausente"; exit 1; }
-          test -n "$ANDROID_KEY_ALIAS" || { echo "Secret ANDROID_KEY_ALIAS ausente"; exit 1; }
-          test -n "$ANDROID_KEY_PASSWORD" || { echo "Secret ANDROID_KEY_PASSWORD ausente"; exit 1; }
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aurora-release.jks"
-          test -s "$RUNNER_TEMP/aurora-release.jks"
-          if keytool -list -keystore "$RUNNER_TEMP/aurora-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -storetype JKS >/dev/null 2>&1; then
-            echo "ANDROID_KEYSTORE_TYPE=JKS" >> "$GITHUB_ENV"
-          elif keytool -list -keystore "$RUNNER_TEMP/aurora-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -storetype PKCS12 >/dev/null 2>&1; then
-            echo "ANDROID_KEYSTORE_TYPE=PKCS12" >> "$GITHUB_ENV"
-          else
-            echo "Keystore inválido ou senha incorreta. Verifique ANDROID_KEYSTORE_BASE64 e ANDROID_KEYSTORE_PASSWORD." >&2
+          set -euo pipefail
+
+          for secret_name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!secret_name:-}" ]]; then
+              echo "::error::Secret ${secret_name} está ausente ou vazio."
+              exit 1
+            fi
+          done
+
+          # Remove espaços/quebras de linha para aceitar Base64 copiado em múltiplas linhas.
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/aurora-release.jks" || {
+            echo "::error::ANDROID_KEYSTORE_BASE64 não contém Base64 válido."
+            exit 1
+          }
+
+          if [[ ! -s "$RUNNER_TEMP/aurora-release.jks" ]]; then
+            echo "::error::O Base64 foi decodificado, mas gerou um arquivo vazio."
             exit 1
           fi
+
+          echo "Keystore decodificado: $(wc -c < "$RUNNER_TEMP/aurora-release.jks") bytes."
+
+          if keytool -list -keystore "$RUNNER_TEMP/aurora-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -storetype JKS >/dev/null 2>&1; then
+            STORE_TYPE=JKS
+          elif keytool -list -keystore "$RUNNER_TEMP/aurora-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -storetype PKCS12 >/dev/null 2>&1; then
+            STORE_TYPE=PKCS12
+          else
+            echo "::error::O arquivo foi decodificado, mas não abriu como JKS/PKCS12. Verifique se ANDROID_KEYSTORE_BASE64 e ANDROID_KEYSTORE_PASSWORD pertencem ao mesmo keystore."
+            exit 1
+          fi
+
+          if ! keytool -list -keystore "$RUNNER_TEMP/aurora-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -storetype "$STORE_TYPE" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Keystore válido, mas o alias informado em ANDROID_KEY_ALIAS não existe."
+            exit 1
+          fi
+
+          echo "ANDROID_KEYSTORE_TYPE=$STORE_TYPE" >> "$GITHUB_ENV"
+          echo "Keystore e alias validados com sucesso (tipo: $STORE_TYPE)."
+          echo "A senha privada será validada durante a assinatura Gradle; nenhum segredo será exibido."
 
       - name: Testar e compilar APK release assinado
         env:
