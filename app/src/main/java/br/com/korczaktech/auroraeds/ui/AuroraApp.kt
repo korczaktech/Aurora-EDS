@@ -22,7 +22,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.korczaktech.auroraeds.compiler.NativeNebula
 import br.com.korczaktech.auroraeds.editor.NebulaLanguage
-import br.com.korczaktech.auroraeds.files.ProjectFiles\nimport br.com.korczaktech.auroraeds.updates.ReleaseInfo\nimport br.com.korczaktech.auroraeds.updates.ReleaseUpdater
+import br.com.korczaktech.auroraeds.files.ProjectFiles
+import br.com.korczaktech.auroraeds.updates.ReleaseInfo
+import br.com.korczaktech.auroraeds.updates.ReleaseUpdater
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,7 +50,8 @@ fun AuroraApp() {
     var name by remember { mutableStateOf("principal.nbx") }
     var status by remember { mutableStateOf("Pronto") }
     var terminalOutput by remember { mutableStateOf("Terminal Nebula pronto.\n") }
-    var running by remember { mutableStateOf(false) }\n    var releaseInfo by remember { mutableStateOf<ReleaseInfo?>(null) }\n    var updateStatus by remember { mutableStateOf("Verificando atualizações...") }\n    var updateBusy by remember { mutableStateOf(false) }\n    var downloadedApk by remember { mutableStateOf<File?>(null) }
+    var running by remember { mutableStateOf(false) }
+    var releaseInfo by remember { mutableStateOf<ReleaseInfo?>(null) }\n    var updateStatus by remember { mutableStateOf("Verificando atualizações...") }\n    var updateBusy by remember { mutableStateOf(false) }\n    var downloadedApk by remember { mutableStateOf<File?>(null) }
 
     fun execute(command: String) {
         if (running) return
@@ -312,7 +315,48 @@ fun AuroraApp() {
                     }
                     if (entries.isEmpty()) Text("Nenhum arquivo criado.")
                 }
-                "updates" -> {\n                    Text("ATUALIZAÇÕES", color = MaterialTheme.colorScheme.primary)\n                    Spacer(Modifier.height(8.dp))\n                    Text(updateStatus)\n                    releaseInfo?.let { release ->\n                        Spacer(Modifier.height(8.dp))\n                        Text(release.name, style = MaterialTheme.typography.titleMedium)\n                        Text("Tag: ${release.tag}", style = MaterialTheme.typography.labelMedium)\n                        if (release.notes.isNotBlank()) {\n                            Spacer(Modifier.height(8.dp))\n                            SelectionContainer { Text(release.notes, fontSize = 12.sp) }\n                        }\n                        if (release.isNewer) {\n                            Button(\n                                onClick = { downloadUpdate() },\n                                enabled = !updateBusy && downloadedApk == null,\n                                modifier = Modifier.fillMaxWidth()\n                            ) { Text(if (downloadedApk == null) "Baixar e verificar APK" else "APK verificado") }\n                        }\n                    }\n                    downloadedApk?.let { apk ->\n                        Spacer(Modifier.height(8.dp))\n                        Button(\n                            onClick = {\n                                runCatching { updater.openInstaller(apk) }\n                                    .onSuccess { started ->\n                                        updateStatus = if (started) "Instalador do Android aberto. Confirme a atualização no sistema."\n                                            else "Autorize Aurora EDS a instalar apps desconhecidos e toque em Instalar novamente."\n                                    }\n                                    .onFailure { updateStatus = it.message ?: "Não foi possível abrir o instalador." }\n                            },\n                            modifier = Modifier.fillMaxWidth()\n                        ) { Text(if (updater.canInstallPackages()) "Instalar atualização" else "Autorizar instalação") }\n                    }\n                    Spacer(Modifier.height(8.dp))\n                    OutlinedButton(onClick = { checkForUpdates() }, enabled = !updateBusy, modifier = Modifier.fillMaxWidth()) {\n                        Text("Verificar novamente")\n                    }\n                    if (updateBusy) CircularProgressIndicator(modifier = Modifier.padding(8.dp))\n                    Text("As atualizações são obtidas exclusivamente das GitHub Releases oficiais. O APK só é liberado após conferir SHA-256, pacote, versão e certificado de assinatura. O Android sempre solicita confirmação antes de instalar.", style = MaterialTheme.typography.bodySmall)\n                }\n                "diagnostics" -> {
+                "updates" -> {
+                    Text("ATUALIZAÇÕES", color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(8.dp))
+                    Text(updateStatus)
+                    releaseInfo?.let { release ->
+                        Spacer(Modifier.height(8.dp))
+                        Text(release.name, style = MaterialTheme.typography.titleMedium)
+                        Text("Tag: ${release.tag}", style = MaterialTheme.typography.labelMedium)
+                        if (release.notes.isNotBlank()) {
+                            Spacer(Modifier.height(8.dp))
+                            SelectionContainer { Text(release.notes, fontSize = 12.sp) }
+                        }
+                        if (release.isNewer) {
+                            Button(
+                                onClick = { downloadUpdate() },
+                                enabled = !updateBusy && downloadedApk == null,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(if (downloadedApk == null) "Baixar e verificar APK" else "APK verificado") }
+                        }
+                    }
+                    downloadedApk?.let { apk ->
+                        Spacer(Modifier.height(8.dp))
+                        Button(
+                            onClick = {
+                                runCatching { updater.openInstaller(apk) }
+                                    .onSuccess { started ->
+                                        updateStatus = if (started) "Instalador do Android aberto. Confirme a atualização no sistema."
+                                            else "Autorize Aurora EDS a instalar apps desconhecidos e toque em Instalar novamente."
+                                    }
+                                    .onFailure { updateStatus = it.message ?: "Não foi possível abrir o instalador." }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (updater.canInstallPackages()) "Instalar atualização" else "Autorizar instalação") }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = { checkForUpdates() }, enabled = !updateBusy, modifier = Modifier.fillMaxWidth()) {
+                        Text("Verificar novamente")
+                    }
+                    if (updateBusy) CircularProgressIndicator(modifier = Modifier.padding(8.dp))
+                    Text("As atualizações são obtidas exclusivamente das GitHub Releases oficiais. O APK só é liberado após conferir SHA-256, pacote, versão e certificado de assinatura. O Android sempre solicita confirmação antes de instalar.", style = MaterialTheme.typography.bodySmall)
+                }
+                "diagnostics" -> {
                     Text("DIAGNÓSTICOS", color = MaterialTheme.colorScheme.primary)
                     val errors = NebulaLanguage.diagnostics(value.text)
                     if (errors.isEmpty()) Text("Nenhum problema básico encontrado.")
