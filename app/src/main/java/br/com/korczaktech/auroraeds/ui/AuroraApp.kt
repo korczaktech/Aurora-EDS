@@ -34,7 +34,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AuroraApp() {
     val context = LocalContext.current
-    val files = remember { ProjectFiles(context) }\n    val updater = remember { ReleaseUpdater(context) }
+    val files = remember { ProjectFiles(context) }
+    val updater = remember { ReleaseUpdater(context) }
     val scope = rememberCoroutineScope()
     var current by remember { mutableStateOf<File?>(null) }
     var value by remember {
@@ -51,7 +52,10 @@ fun AuroraApp() {
     var status by remember { mutableStateOf("Pronto") }
     var terminalOutput by remember { mutableStateOf("Terminal Nebula pronto.\n") }
     var running by remember { mutableStateOf(false) }
-    var releaseInfo by remember { mutableStateOf<ReleaseInfo?>(null) }\n    var updateStatus by remember { mutableStateOf("Verificando atualizações...") }\n    var updateBusy by remember { mutableStateOf(false) }\n    var downloadedApk by remember { mutableStateOf<File?>(null) }
+    var releaseInfo by remember { mutableStateOf<ReleaseInfo?>(null) }
+    var updateStatus by remember { mutableStateOf("Verificando atualizações...") }
+    var updateBusy by remember { mutableStateOf(false) }
+    var downloadedApk by remember { mutableStateOf<File?>(null) }
 
     fun execute(command: String) {
         if (running) return
