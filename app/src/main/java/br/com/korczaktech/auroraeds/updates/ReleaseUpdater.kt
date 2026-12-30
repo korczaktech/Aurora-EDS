@@ -38,7 +38,7 @@ class ReleaseUpdater(private val context: Context) {
             }
         }
         val tag = json.getString("tag_name")
-        val version = tag.removePrefix("v")
+        require(tag.matches(Regex("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))) {\n            "A tag da release não segue o formato SemVer esperado."\n        }\n        val version = tag.removePrefix("v")
         require(apkUrl != null && checksumUrl != null) {
             "A release mais recente não contém o APK e o checksum esperados."
         }
@@ -124,7 +124,7 @@ class ReleaseUpdater(private val context: Context) {
         val candidateSigners = signerDigests(candidate)
         val installedSigners = signerDigests(installed)
         require(candidateSigners.isNotEmpty() && installedSigners.isNotEmpty() &&
-            candidateSigners.any { it in installedSigners }) {
+            candidateSigners == installedSigners) {
             "A assinatura do APK não corresponde à assinatura do Aurora EDS instalado."
         }
         require(candidate.longVersionCodeCompat() > installed.longVersionCodeCompat()) {
