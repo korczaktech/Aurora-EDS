@@ -38,7 +38,10 @@ class ReleaseUpdater(private val context: Context) {
             }
         }
         val tag = json.getString("tag_name")
-        require(tag.matches(Regex("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))) {\n            "A tag da release não segue o formato SemVer esperado."\n        }\n        val version = tag.removePrefix("v")
+        require(tag.matches(Regex("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))) {
+            "A tag da release não segue o formato SemVer esperado."
+        }
+        val version = tag.removePrefix("v")
         require(apkUrl != null && checksumUrl != null) {
             "A release mais recente não contém o APK e o checksum esperados."
         }
@@ -162,8 +165,12 @@ class ReleaseUpdater(private val context: Context) {
         connection.setRequestProperty("User-Agent", "Aurora-EDS-Android")
         connection.setRequestProperty("Accept", "application/vnd.github+json")
         return try {
-            check(connection.responseCode in 200..299) {
-                "GitHub respondeu HTTP ${connection.responseCode}."
+            val responseCode = connection.responseCode
+            if (responseCode == HttpURLConnection.HTTP_NOT_FOUND && address.endsWith("/releases/latest")) {
+                error("Nenhuma versão estável do Aurora EDS foi publicada ainda.")
+            }
+            check(responseCode in 200..299) {
+                "GitHub respondeu HTTP $responseCode."
             }
             connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
