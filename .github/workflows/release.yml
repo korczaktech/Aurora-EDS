@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: Checkout Aurora EDS
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Checkout Nebula Stage2
         uses: actions/checkout@v4
@@ -55,11 +57,22 @@ jobs:
       - name: Definir versão automática
         id: version
         env:
-          RUN_NUMBER: ${{ github.run_number }}
         run: |
-          VERSION="0.0.${RUN_NUMBER}"
+          LATEST_TAG="$(git tag --list 'v0.0.*' --sort=-version:refname | head -n 1)"
+          if [[ -z "$LATEST_TAG" ]]; then
+            NEXT_PATCH=1
+          else
+            CURRENT_PATCH="${LATEST_TAG##*.}"
+            if ! [[ "$CURRENT_PATCH" =~ ^[0-9]+$ ]]; then
+              echo "Última tag inválida: $LATEST_TAG" >&2
+              exit 1
+            fi
+            NEXT_PATCH=$((CURRENT_PATCH + 1))
+          fi
+          VERSION="0.0.${NEXT_PATCH}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${NEXT_PATCH}" >> "$GITHUB_OUTPUT"
           echo "Publicando Aurora EDS ${VERSION}"
 
       - name: Preparar chave de assinatura
@@ -75,6 +88,14 @@ jobs:
           test -n "$ANDROID_KEY_PASSWORD" || { echo "Secret ANDROID_KEY_PASSWORD ausente"; exit 1; }
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aurora-release.jks"
           test -s "$RUNNER_TEMP/aurora-release.jks"
+          if keytool -list -keystore "$RUNNER_TEMP/aurora-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -storetype JKS >/dev/null 2>&1; then
+            echo "ANDROID_KEYSTORE_TYPE=JKS" >> "$GITHUB_ENV"
+          elif keytool -list -keystore "$RUNNER_TEMP/aurora-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -storetype PKCS12 >/dev/null 2>&1; then
+            echo "ANDROID_KEYSTORE_TYPE=PKCS12" >> "$GITHUB_ENV"
+          else
+            echo "Keystore inválido ou senha incorreta. Verifique ANDROID_KEYSTORE_BASE64 e ANDROID_KEYSTORE_PASSWORD." >&2
+            exit 1
+          fi
 
       - name: Testar e compilar APK release assinado
         env:
@@ -83,7 +104,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           VERSION_NAME: ${{ steps.version.outputs.version }}
-          VERSION_CODE: ${{ github.run_number }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
           gradle :app:testDebugUnitTest
           gradle :app:assembleRelease -PVERSION_NAME="$VERSION_NAME" -PVERSION_CODE="$VERSION_CODE"
