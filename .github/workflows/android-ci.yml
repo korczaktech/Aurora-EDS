@@ -9,8 +9,15 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Obter compilador Nebula Stage2
+        uses: actions/checkout@v4
+        with:
+          repository: korczaktech/Nebula
+          ref: main
+          path: nebula
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -18,8 +25,44 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle :app:testDebugUnitTest
-      - run: gradle :app:assembleDebug
+      - name: Instalar Android SDK e NDK
+        uses: android-actions/setup-android@v3
+      - name: Instalar NDK
+        run: sdkmanager --install "ndk;27.2.12479018"
+      - name: Gerar C11 do compilador Nebula
+        working-directory: nebula
+        run: |
+          timeout 300s build/nebula-stage2 check source/main.nbx
+          timeout 300s build/nebula-stage2 emit-c source/main.nbx -o "$RUNNER_TEMP/nebula-compiler.c"
+          test -s "$RUNNER_TEMP/nebula-compiler.c"
+      - name: Compilar biblioteca nativa para Android
+        run: |
+          NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          SYSROOT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
+          mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/x86_64
+          for ABI in arm64-v8a x86_64; do
+            if [ "$ABI" = "arm64-v8a" ]; then
+              CC="$TOOLCHAIN/aarch64-linux-android26-clang"
+            else
+              CC="$TOOLCHAIN/x86_64-linux-android26-clang"
+            fi
+            "$CC" -std=c11 -O1 -fPIC -Dmain=nebula_main -c "$RUNNER_TEMP/nebula-compiler.c" -o "$RUNNER_TEMP/nebula-$ABI.o"
+            "$CC" -std=c11 -O1 -fPIC -I"$SYSROOT/usr/include" -c app/src/main/cpp/nebula_jni.c -o "$RUNNER_TEMP/nebula-jni-$ABI.o"
+            "$CC" -shared "$RUNNER_TEMP/nebula-$ABI.o" "$RUNNER_TEMP/nebula-jni-$ABI.o" -lm -llog -o "app/src/main/jniLibs/$ABI/libnebula.so"
+            test -s "app/src/main/jniLibs/$ABI/libnebula.so"
+          done
+      - name: Testes unitários
+        run: gradle :app:testDebugUnitTest
+      - name: Montar APK debug
+        run: gradle :app:assembleDebug
+      - name: Testar compilador e execução em Android x86_64
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          script: gradle :app:connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
           name: aurora-eds-debug

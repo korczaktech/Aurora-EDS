@@ -1,11 +1,21 @@
 # Aurora EDS
 
-IDE Android nativa para editar arquivos Nebula (.nbx).
+IDE Android nativa para editar, validar e executar programas Nebula (.nbx).
 
-Stack: Kotlin 2.0.21, Android Gradle Plugin 8.7.3, Jetpack Compose e Material 3. Min SDK 26.
+## Etapa 1 — IDE
+Editor NBX, realce léxico, autocomplete, snippets, numeração de linhas, diagnósticos básicos, explorador de arquivos, persistência local e importação/exportação de arquivos e projetos ZIP.
 
-Etapa 1: editor NBX, realce léxico inicial, sugestões de palavras reservadas e tipos, numeração de linhas, diagnósticos heurísticos, explorador interno e persistência local.
+## Etapa 2 — Compilador e execução
+O Stage2 do repositório Nebula (https://github.com/korczaktech/Nebula) é convertido para C11 e compilado pelo Android NDK como biblioteca JNI para ARM64 e x86_64. O aplicativo executa os comandos check, run e emit-c dentro do processo Android, sem depender de shell ou de binário Linux.
 
-Compile com JDK 17 e Gradle 8.9: gradle :app:testDebugUnitTest e gradle :app:assembleDebug.
+No editor, use Verificar, Executar e Gerar C. A saída padrão, erros e código de saída aparecem no Terminal integrado. O arquivo atual é salvo antes de cada operação. A geração C grava o resultado na pasta privada do aplicativo em projects/generated/.
 
-A execução real do compilador Nebula e as releases pertencem às Etapas 2 e 3.
+## Compilação
+Requer JDK 17, Gradle 8.9, Android SDK e NDK 27.2.12479018. O workflow de CI busca o compilador Nebula, gera o C11 e produz as bibliotecas Android para arm64-v8a e x86_64.
+
+Comandos locais:
+- gradle :app:testDebugUnitTest
+- gradle :app:assembleDebug
+- gradle :app:connectedDebugAndroidTest (com emulador/dispositivo conectado)
+
+A publicação de APK em GitHub Releases e a atualização assistida pertencem à Etapa 3.
