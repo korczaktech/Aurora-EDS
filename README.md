@@ -54,3 +54,9 @@ O workflow publica o APK e o checksum na Release correspondente. O número de ve
 A tela Atualizações consulta a API oficial de Releases do repositório, identifica versões mais novas, baixa os dois assets e verifica o SHA-256. Antes de liberar a instalação, também confere o applicationId, se a versão é superior e se o certificado do APK corresponde ao certificado já instalado. O arquivo fica no cache privado e é compartilhado por FileProvider. A instalação é entregue ao instalador do Android; o sistema exige autorização para instalar fontes externas e confirmação explícita do usuário. O app não instala APK silenciosamente nem contorna as proteções do Android.
 
 O canal implementado é o de Releases estáveis (endpoint `releases/latest`); pré-releases e builds de branches não são oferecidos pelo atualizador.
+
+\n### Política de rollback
+
+O atualizador nunca oferece uma versão igual ou inferior à instalada. Para reverter uma release problemática, publique um hotfix com SemVer e versionCode superiores, restaurando no código o estado estável anterior. O hotfix mantém a mesma chave de assinatura. Não se faz downgrade de APK nem se contorna o instalador do Android; essa política mantém a cadeia de atualização verificável.
+
+A CI também valida o APK release com uma chave temporária, além de testar comparação de versões (upgrade, igualdade e versões anteriores) e a presença de certificado no pacote instalado.

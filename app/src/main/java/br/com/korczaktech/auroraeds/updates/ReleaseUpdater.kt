@@ -53,7 +53,7 @@ class ReleaseUpdater(private val context: Context) {
             apkUrl = apkUrl,
             checksumUrl = checksumUrl,
             publishedAt = json.optString("published_at"),
-            isNewer = compareVersions(version, installed.versionName ?: "0") > 0
+            isNewer = ReleaseVersion.compare(version, installed.versionName ?: "0") > 0
         )
     }
 
@@ -196,17 +196,6 @@ class ReleaseUpdater(private val context: Context) {
         }
     }
 
-    private fun compareVersions(left: String, right: String): Int {
-        fun parts(value: String) = value.substringBefore('-').split('.')
-            .map { it.toIntOrNull() ?: 0 }
-        val a = parts(left)
-        val b = parts(right)
-        for (index in 0 until maxOf(a.size, b.size)) {
-            val comparison = (a.getOrElse(index) { 0 }).compareTo(b.getOrElse(index) { 0 })
-            if (comparison != 0) return comparison
-        }
-        return 0
-    }
 
     companion object {
         const val APK_ASSET = "aurora-eds.apk"
@@ -231,5 +220,20 @@ object ApkIntegrity {
             actual.lowercase().toByteArray(Charsets.US_ASCII),
             expectedHex.lowercase().toByteArray(Charsets.US_ASCII)
         )
+    }
+}
+
+
+object ReleaseVersion {
+    fun compare(left: String, right: String): Int {
+        fun parts(value: String) = value.removePrefix("v").substringBefore('-').split('.')
+            .map { it.toIntOrNull() ?: 0 }
+        val a = parts(left)
+        val b = parts(right)
+        for (index in 0 until maxOf(a.size, b.size)) {
+            val comparison = (a.getOrElse(index) { 0 }).compareTo(b.getOrElse(index) { 0 })
+            if (comparison != 0) return comparison
+        }
+        return 0
     }
 }
