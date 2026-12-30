@@ -31,29 +31,10 @@ jobs:
           packages: 'platform-tools'
       - name: Instalar NDK
         run: sdkmanager --install "ndk;27.2.12479018"
-      - name: Gerar C11 do compilador Nebula
-        working-directory: nebula
-        run: |
-          timeout 300s build/nebula-stage2 check source/main.nbx
-          timeout 300s build/nebula-stage2 emit-c source/main.nbx -o "$RUNNER_TEMP/nebula-compiler.c"
-          test -s "$RUNNER_TEMP/nebula-compiler.c"
-      - name: Compilar biblioteca nativa para Android
-        run: |
-          NDK="$ANDROID_HOME/ndk/27.2.12479018"
-          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          SYSROOT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
-          mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/x86_64
-          for ABI in arm64-v8a x86_64; do
-            if [ "$ABI" = "arm64-v8a" ]; then
-              CC="$TOOLCHAIN/aarch64-linux-android26-clang"
-            else
-              CC="$TOOLCHAIN/x86_64-linux-android26-clang"
-            fi
-            "$CC" -std=c11 -O1 -fbracket-depth=4096 -fPIC -Dmain=nebula_main -c "$RUNNER_TEMP/nebula-compiler.c" -o "$RUNNER_TEMP/nebula-$ABI.o"
-            "$CC" -std=c11 -O1 -fPIC -I"$SYSROOT/usr/include" -c app/src/main/cpp/nebula_jni.c -o "$RUNNER_TEMP/nebula-jni-$ABI.o"
-            "$CC" -shared "$RUNNER_TEMP/nebula-$ABI.o" "$RUNNER_TEMP/nebula-jni-$ABI.o" -lm -llog -o "app/src/main/jniLibs/$ABI/libnebula.so"
-            test -s "app/src/main/jniLibs/$ABI/libnebula.so"
-          done
+      - name: Gerar e compilar Nebula para Android
+        env:
+          NEBULA_DIR: ${{ github.workspace }}/nebula
+        run: bash scripts/build-nebula-android.sh
       - name: Testes unitários
         run: gradle :app:testDebugUnitTest
       - name: Montar APK debug
