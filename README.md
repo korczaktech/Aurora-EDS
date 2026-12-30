@@ -22,3 +22,35 @@ Comandos locais:
 - gradle :app:connectedDebugAndroidTest (com emulador/dispositivo conectado)
 
 A publicação de APK em GitHub Releases e a atualização assistida pertencem à Etapa 3.
+
+\n## Etapa 3 — Releases e atualização assistida
+
+A publicação é acionada por tags SemVer no formato `vMAJOR.MINOR.PATCH`. O workflow `.github/workflows/release.yml` compila o Nebula Stage2 para ARM64 e x86_64, gera APK release assinado, verifica a assinatura com `apksigner`, calcula SHA-256 e publica `aurora-eds.apk` e `aurora-eds.apk.sha256` em uma GitHub Release.
+
+### Configuração obrigatória de assinatura
+
+Crie uma chave Android de release fora do repositório e guarde uma cópia segura. Cadastre estes GitHub Actions Secrets no repositório:
+
+- `ANDROID_KEYSTORE_BASE64`: arquivo JKS/PKCS12 codificado em Base64.
+- `ANDROID_KEYSTORE_PASSWORD`: senha do keystore.
+- `ANDROID_KEY_ALIAS`: alias da chave.
+- `ANDROID_KEY_PASSWORD`: senha da chave.
+
+A chave deve ser permanente: todas as versões futuras precisam usar a mesma identidade de assinatura (ou uma linhagem de rotação Android compatível). Nunca faça commit do keystore ou das senhas. Sem esses quatro secrets, a publicação falha intencionalmente e não gera APK release sem assinatura.
+
+### Publicar uma versão
+
+Depois de configurar os secrets e validar a branch principal:
+
+```bash
+git tag v0.3.0
+git push origin v0.3.0
+```
+
+O workflow publica o APK e o checksum na Release correspondente. O número de versão do app vem da tag e o versionCode cresce pelo número da execução do workflow.
+
+### Atualização assistida
+
+A tela Atualizações consulta a API oficial de Releases do repositório, identifica versões mais novas, baixa os dois assets e verifica o SHA-256. Antes de liberar a instalação, também confere o applicationId, se a versão é superior e se o certificado do APK corresponde ao certificado já instalado. O arquivo fica no cache privado e é compartilhado por FileProvider. A instalação é entregue ao instalador do Android; o sistema exige autorização para instalar fontes externas e confirmação explícita do usuário. O app não instala APK silenciosamente nem contorna as proteções do Android.
+
+O canal implementado é o de Releases estáveis (endpoint `releases/latest`); pré-releases e builds de branches não são oferecidos pelo atualizador.
