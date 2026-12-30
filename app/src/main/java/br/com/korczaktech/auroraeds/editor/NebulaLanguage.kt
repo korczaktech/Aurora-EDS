@@ -15,6 +15,6 @@ object NebulaLanguage {
  )
  fun snippet(trigger:String):String?=snippets[trigger]
  fun highlight(s:String):AnnotatedString=buildAnnotatedString{var p=0;pattern.findAll(s).forEach{m->append(s.substring(p,m.range.first));val w=m.value;val c=when{w.startsWith("//")||w.startsWith("/*")->Color(0xFF78836F);w.startsWith("\"")||w.startsWith("'")->Color(0xFFCE9A70);w.firstOrNull()?.isDigit()==true->Color(0xFFB9A0E8);w in keywords->Color(0xFF9B8CFF);w in types||w.startsWith("lista_")->Color(0xFF79D7C8);else->Color(0xFFE8E8EF)};withStyle(SpanStyle(color=c)){append(w)};p=m.range.last+1};append(s.substring(p))}
- fun suggestions(prefix:String):List<String>=(keywords+types).filter{it.startsWith(prefix)}.sorted().take(12)
+ fun suggestions(prefix: String): List<String> =(keywords+types).filter{it.startsWith(prefix)}.sorted().take(12)
  fun diagnostics(s:String):List<String>{val out=mutableListOf<String>();s.lines().forEachIndexed{i,line->val t=line.trim();if(t.isNotEmpty()&&!t.startsWith("//")&&!t.startsWith("/*")&&!t.endsWith(";")&&!t.endsWith("{")&&!t.endsWith("}")&&!t.startsWith("*"))out.add("Linha "+(i+1)+": verifique o terminador ';'.")};if(s.count{it=='{'}!=s.count{it=='}'})out.add("Quantidade de chaves não corresponde.");return out}
 }
